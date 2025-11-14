@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: banking_ml_api
+    ports:
+      - "8000:8000"
+    environment:
+      - ENV=production
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+    volumes:
+      - ./models:/app/models
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./predictions.db:/app/predictions.db
+    command: python -m uvicorn app.api.main:app --host 0.0.0.0 --port 8000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: banking_ml_dashboard
+    ports:
+      - "8050:8050"
+    environment:
+      - ENV=production
+      - DASHBOARD_HOST=0.0.0.0
+      - DASHBOARD_PORT=8050
+      - API_URL=http://api:8000
+    volumes:
+      - ./models:/app/models
+      - ./data:/app/data
+      - ./logs:/app/logs
+    command: python app/dashboard/app.py
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  # Optional: PostgreSQL database for future use
+  # db:
+  #   image: postgres:15-alpine
+  #   container_name: banking_ml_db
+  #   environment:
+  #     - POSTGRES_DB=banking_ml
+  #     - POSTGRES_USER=ml_user
+  #     - POSTGRES_PASSWORD=ml_password
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+
+# volumes:
+#   postgres_data:
+
